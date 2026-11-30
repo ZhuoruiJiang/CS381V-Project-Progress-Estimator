@@ -1,0 +1,7 @@
+# RARM as released (rarm.yaml) with the reference from another kitchen: held-out test demo 9, rendered
+# in its own kitchen. The RL scene and start states stay demo 17's.
+type: rarm
+comparator: original
+matcher: rule
+gate_slack: 0.5
+reference_episode: 9

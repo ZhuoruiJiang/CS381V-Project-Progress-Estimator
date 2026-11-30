@@ -4,7 +4,8 @@ rule, or the HMM with the absolute or relative emission), with RARM's images and
 BinaryProgressRewardModel and drqv2_runner._compute_episode_rewards):
 
 - Images: the RARM camera at 384 px, one every 4 env steps, the reset included.
-- Reference: the reference demo's states rendered every 4 steps; a 5-image clip at every image
+- Reference: the reference demo's states rendered every 4 steps (the task's reference demo, or
+  `reference_episode` from the reward config: a reward_heldout demo rendered in its own kitchen); a 5-image clip at every image
   (stride 1); clip j has progress (j + 2) / images; m_j = max_k g(r_j, r_k).
 - Each new image (once 5 exist) closes a query clip of the last 5 images; the matcher gives a position
   and whether it matched; progress ratchets up to the matched clip's progress and the clip reward is 1
@@ -73,7 +74,11 @@ class RarmReward(Reward):
 
         torch.backends.cuda.matmul.allow_tf32 = True
         self.model = load_comparator(self.config, self.device)
-        images = render_reference(CAMERA, SIZE, INTERVAL)
+        reference = self.config.get("reference_episode")  # None: the task's reference demo
+        if reference is not None and reference != self.task.reference_episode:
+            if reference not in self.task.load_split()["reward_heldout"]:
+                raise SystemExit(f"reference_episode {reference} is not a reward_heldout demo")
+        images = render_reference(CAMERA, SIZE, INTERVAL, episode=reference)
         with torch.inference_mode():
             tokens = self.model.frames(images)
             starts = list(range(len(images) - CLIP + 1))

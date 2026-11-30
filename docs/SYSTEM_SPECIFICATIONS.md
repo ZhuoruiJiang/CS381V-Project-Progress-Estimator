@@ -104,6 +104,12 @@ RARM-family credit assignment (released RL code): a clip's reward goes to its mi
 of 1 also sets the two preceding images; each env step takes the latest image at or before it.
 Progress starts at 0 (step-0 start) or (t + 1) / demo states (demo start t). Matmuls use TF32.
 
+**Reference from another kitchen.** A RARM-family YAML may set `reference_episode: <demo>` (a
+`reward_heldout` demo; checked at setup). That demo is rendered in its own kitchen by a short-lived
+simulator and used as the reference; the RL scene, start states and start progress (t + 1) / 438 stay the
+task reference demo's. `rarm_ref9`, `rarm_hmm_rel_ref9` and `rarm_ft_hmm_rel_ref9` are `rarm`, `rarm_hmm_rel` and `rarm_ft_hmm_rel` with test
+demo 9 (the test kitchen where the extension's offline success progress was highest).
+
 ## RL (`progress_reward.rl`)
 
 - **Training** (`pr-train-rl`): DrQ-v2 from scratch (RARM Table 5 network, released defaults: lr 1e-4,
@@ -111,7 +117,8 @@ Progress starts at 0 (step-0 start) or (t + 1) / demo states (demo start t). Mat
   exploration std 1.0 → 0.1 over 500k, clip 0.3). 1M env steps, a checkpoint every 100k. Starts: 95%
   from a reference-demo state uniform in [1%, 95%) (skipping success states), 5% from step 0 + noise;
   half the episodes first replay the next 70 demo actions (+ N(0, 0.01)). Episodes end after 2
-  consecutive success steps or 876 steps. Replay: newest 750k transitions in memory-mapped files;
+  consecutive success steps or 876 steps. `--stop-at EPOCH` (task-queue slices) saves `resume.pt` once
+  past that time, drops the episodes in progress and exits 75; `--resume` continues. Replay: newest 750k transitions in memory-mapped files;
   NumPy-only sampler processes fill shared-memory batch slots. `--envs`, `--samplers`, `--replay-dir`
   change speed only. `--resume` continues from `resume.pt` and the replay counts saved with it.
 - **Evaluation** (`pr-eval-rl`, or `--eval-during-training`): 30 trials per checkpoint from demo step 0,

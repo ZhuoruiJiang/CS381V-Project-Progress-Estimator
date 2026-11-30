@@ -202,12 +202,13 @@ class SceneEnv:
         self.env.close()
 
 
-def worker(conn, task_name, seed, image_request):
+def worker(conn, task_name, seed, image_request, episode=None):
     """Process loop. Commands: ('reset', t, noise_seed) | ('step', action) | ('success_at', t) |
-    ('render_demo', camera, size, interval) | ('close',)."""
+    ('render_demo', camera, size, interval) | ('close',). `episode`: the demo whose scene to build
+    (default: the task's reference demo, the RL scene)."""
     from ..data.task import load_task
 
-    env = SceneEnv(load_task(task_name), seed=seed, image_request=image_request)
+    env = SceneEnv(load_task(task_name), seed=seed, image_request=image_request, episode=episode)
     conn.send(("ready", env.synced_fixtures))
     while True:
         command, *args = conn.recv()
@@ -226,7 +227,7 @@ def worker(conn, task_name, seed, image_request):
             return
 
 
-def start_workers(task_name, n, seed, image_request=None):
+def start_workers(task_name, n, seed, image_request=None, episode=None):
     """Build `n` worker processes one at a time (parallel builds can exhaust RAM)."""
     import multiprocessing as mp
 
@@ -234,7 +235,8 @@ def start_workers(task_name, n, seed, image_request=None):
     conns = []
     for i in range(n):
         parent, child = ctx.Pipe()
-        ctx.Process(target=worker, args=(child, task_name, seed * 100 + i, image_request), daemon=True).start()
+        ctx.Process(target=worker, args=(child, task_name, seed * 100 + i, image_request, episode),
+                    daemon=True).start()
         kind, _ = parent.recv()
         assert kind == "ready"
         conns.append(parent)

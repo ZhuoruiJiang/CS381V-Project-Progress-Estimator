@@ -29,6 +29,8 @@ outputs/eval/*/*
 outputs/finetune/*/*
 !outputs/finetune/*/model/
 outputs/finetune/*/model/*.pt
+!outputs/finetune/*/model_tacc/
+outputs/finetune/*/model_tacc/*.pt
 
 # Local credentials, editor settings, and OS metadata.
 .env

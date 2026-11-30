@@ -50,7 +50,8 @@ or up to 3 runs on one 3-GPU node: `sbatch -J s1 scripts/setup/tacc/train_multi.
 `scripts/setup/tacc/smoke.slurm` checks a fresh install. If `$WORK` is near its quota, keep the project
 on `$SCRATCH` and `export TACC_TOOLS=$SCRATCH/tools HF_HOME=$SCRATCH/cache/huggingface` before setup and `sbatch`
 (`$SCRATCH` is purged after 10 days without access, so copy results off it). Rewards: `configs/rewards/` (`sparse`, `rarm`,
-`rarm_hmm`, `rarm_hmm_rel`, `rarm_ft`, `rarm_ft_hmm`, `rarm_ft_hmm_rel`). Which command produces which
+`rarm_hmm`, `rarm_hmm_rel`, `rarm_ft`, `rarm_ft_hmm`, `rarm_ft_hmm_rel`; `*_ref9` use a reference from another kitchen
+via `reference_episode`). `pr-train-rl --stop-at <epoch s>` saves `resume.pt` and exits 75 for time-sliced jobs. Which command produces which
 result: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md). Design details:
 [docs/SYSTEM_SPECIFICATIONS.md](docs/SYSTEM_SPECIFICATIONS.md).
 
@@ -77,6 +78,6 @@ outputs/      results (tracked) next to weights, checkpoints and caches (ignored
 
 Tracked: `outputs/rl/<task>/<reward>/seed_<k>/{config.json, log.jsonl, episodes.jsonl, eval/results.json,
 PROVENANCE.md}`, `outputs/rl/dashboard/`, `outputs/eval/<task>/results.json`,
-`outputs/finetune/<task>/model/{best.json, log.jsonl}`. Not tracked: checkpoints, `resume.pt`, weights,
+`outputs/finetune/<task>/model{,_tacc}/{best.json, log.jsonl}`. Not tracked: checkpoints, `resume.pt`, weights,
 rendered images, replay buffers, logs. A run done elsewhere is added by copying its seed folder's tracked
 files to the same path (and a `PROVENANCE.md`: who, where, which commit), then running `pr-dashboard`.

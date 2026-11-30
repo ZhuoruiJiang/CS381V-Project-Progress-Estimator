@@ -6,7 +6,8 @@ Writes outputs/rl/<task>/<reward>/seed_<k>/:
   config.json, log.jsonl (every 10k steps), episodes.jsonl (one line per training episode),
   checkpoints/step_XXXXXXX.pt (actor + encoder, every `checkpoint_every`), resume.pt,
   eval/results.json (with --eval-during-training; otherwise run pr-eval-rl afterwards).
-Rerun the same command with --resume to continue from resume.pt.
+Rerun the same command with --resume to continue from resume.pt. With --stop-at EPOCH the run saves
+resume.pt and exits with code 75 once past that time (a task-queue slice deadline).
 
 Fixed benchmark settings (RARM Table 4-5 / released DrQ-v2 defaults) are in DRQ below; the task
 YAML holds the task's settings, configs/rewards/<reward>.yaml the reward's. Only --task, --reward and
@@ -65,6 +66,8 @@ def main():
     parser.add_argument("--checkpoint-every", type=int, default=None, help="override (smoke tests only)")
     parser.add_argument("--log-every", type=int, default=10_000)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--stop-at", type=float, default=None,
+                        help="epoch seconds: save resume.pt and exit 75 once past it (task-queue slices)")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--eval-trials", type=int, default=None, help="override (smoke tests only)")
     args = parser.parse_args()
@@ -97,9 +100,17 @@ def main():
     conns = start_workers(task.name, args.envs, args.seed, reward.image_request)
     print(f"{args.envs} simulators ready", flush=True)
 
-    def render_reference(camera, size, interval):
-        conns[0].send(("render_demo", camera, size, interval))
-        return conns[0].recv()[1]
+    def render_reference(camera, size, interval, episode=None):
+        if episode is None or episode == task.reference_episode:
+            conns[0].send(("render_demo", camera, size, interval))
+            return conns[0].recv()[1]
+        # A reference from another kitchen is rendered in its own scene by a short-lived simulator.
+        (other,) = start_workers(task.name, 1, args.seed, episode=episode)
+        other.send(("render_demo", camera, size, interval))
+        images = other.recv()[1]
+        close_workers([other])
+        print(f"reference demo {episode} rendered in its own scene: {len(images)} images", flush=True)
+        return images
 
     reward.setup(render_reference)
     demo = Demo(task.data_dir, task.reference_episode)
@@ -156,6 +167,11 @@ def main():
             f.write(json.dumps(record) + "\n")
         return record
 
+    def save_resume():
+        replay.save_counts()  # the replay holds finished episodes only, so the counts match the agent state
+        torch.save(dict(agent=agent.full_state(), global_step=global_step, updates=updates, episodes=episodes,
+                        rng=rng), out / "resume.pt")
+
     envs = [begin(i) for i in range(args.envs)]
     recent, metrics, t_log, step_log = [], {}, time.time(), global_step
     next_ckpt = (global_step // every + 1) * every
@@ -197,9 +213,7 @@ def main():
             name = f"step_{next_ckpt:07d}"
             torch.save(dict(step=next_ckpt, actual_step=global_step, task=task.name, reward=args.reward,
                             seed=args.seed, **agent.policy_state()), out / "checkpoints" / f"{name}.pt")
-            replay.save_counts()
-            torch.save(dict(agent=agent.full_state(), global_step=global_step, updates=updates, episodes=episodes,
-                            rng=rng), out / "resume.pt")
+            save_resume()
             print(f"checkpoint {next_ckpt}", flush=True)
             if args.eval_during_training:
                 trials = evaluation.run_trials(agent, conns, task)
@@ -223,6 +237,15 @@ def main():
                 f.write(json.dumps(line) + "\n")
             print(json.dumps(line), flush=True)
             t_log, step_log = now, global_step
+
+        if args.stop_at is not None and time.time() >= args.stop_at and global_step < steps_total:
+            # Deadline (task-queue slice): keep everything up to the last finished episode, drop the
+            # in-progress ones (as after an evaluation), and let the next slice continue with --resume.
+            save_resume()
+            close_workers(conns)
+            replay.stop()
+            print(f"stopped at step {global_step} (deadline); continue with --resume", flush=True)
+            raise SystemExit(75)
 
     replay.save_counts()
     close_workers(conns)
