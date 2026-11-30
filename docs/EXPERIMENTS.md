@@ -102,11 +102,16 @@ episodes starting before the midpoint that end at >= 0.9 progress (0-250k / 250-
 
 | Run | 600k | 700k | 800k | 900k | 1M | failed >= 0.9 |
 |---|---|---|---|---|---|---|
-| `rarm_ref9` seed 0 | 0 | 0 | 0 | 0 | 0 | 0 / 0 / 0 (shaping never fires) |
-| `rarm_ref9` seed 1 | 0 | 0 | 0 | 0 | 0 | 0 / 0 / 0 (shaping never fires) |
-| `rarm_ft_hmm_rel_ref9` seed 0 | 6 | 0 | 10 | 0 | **18** | 0.56 / 0.70 / 0.58 |
+| `rarm_ref9` seeds 0-3 | 0 | 0 | 0 | 0 | 0 | 0 / 0 / 0 (shaping never fires) |
+| `rarm_ft_hmm_rel_ref9` seed 0 | 6 | 0 | 10 | 0 | 18 | 0.56 / 0.70 / 0.58 |
+| `rarm_ft_hmm_rel_ref9` seed 1 | 0 | 5 | 0 | 5 | 28 | 0.44 / 0.63 / 0.72 |
+| `rarm_ft_hmm_rel_ref9` seed 2 | 0 | 0 | 0 | 1 | 30 | 0.42 / 0.69 / 0.67 |
+| `rarm_ft_hmm_rel_ref9` mean | 2.0 | 1.7 | 3.3 | 2.0 | **25.3** | |
+| same kitchen, `rarm_ft_hmm_rel` mean (5 seeds) | 16.4 | 24.0 | 22.8 | 28.4 | 22.6 | |
+| same kitchen, `rarm` mean (5 seeds) | 4.4 | 2.6 | 8.8 | 10.0 | 4.6 | |
 
-With RARM the gate rejects every clip, so it is the sparse reward. The extension learns some step-0
-success (18/30 at 1M is above RARM's same-kitchen mean at every checkpoint), but noisily and with most
-failures scored as nearly done. Seeds 2-4 of both and the `rarm_hmm_rel_ref9` ablation are running
-(2026-11-29). Results: `outputs/rl/add_sweetener/<reward>/seed_<k>/eval/results.json`.
+With RARM the gate rejects every clip, so it is the sparse reward. With the extension every finished seed
+learns the task from step 0 by 1M (mean 25.3/30, on par with the same-kitchen extension's 22.6), but
+success arrives late (mostly 900k-1M) and about half of the failures are still scored as nearly done.
+`rarm_ft_hmm_rel_ref9` seeds 3-4, `rarm_ref9` seed 4 and the `rarm_hmm_rel_ref9` ablation are running
+(2026-11-30). Results: `outputs/rl/add_sweetener/<reward>/seed_<k>/eval/results.json`.
