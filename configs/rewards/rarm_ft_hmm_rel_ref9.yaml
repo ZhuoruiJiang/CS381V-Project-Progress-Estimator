@@ -1,0 +1,22 @@
+# Ours (rarm_ft_hmm_rel.yaml) with the reference from another kitchen: held-out test demo 9, rendered
+# in its own kitchen. The RL scene and start states stay demo 17's. Heads: retrained on TACC with the
+# published defaults (pr-finetune --model-dir model_tacc), since the published heads.pt was not available
+# there (best step 3000; best.json and log.jsonl are next to it).
+type: rarm
+comparator: finetuned
+heads: outputs/finetune/{task}/model_tacc/heads.pt   # pr-finetune --model-dir model_tacc
+heads_sha256:
+  add_sweetener: b08ba857082c98082be7eb7dc38cc3577747a4c1c588f71110434df061877509
+heads_url: {}              # optional download link per task
+matcher: hmm
+hmm:
+  emission: relative       # (g - max_k g) / tau
+  tau: 0.3
+  k: 3                     # forward moves 1..k per query clip, equally likely
+  p_stay_pos: 0.5
+  p_back: 0.01
+  back: 2
+  p_leave: 0.02
+  p_stay: 0.9
+  gate_slack: 0.5
+reference_episode: 9

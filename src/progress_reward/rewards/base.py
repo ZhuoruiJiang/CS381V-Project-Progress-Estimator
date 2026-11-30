@@ -40,8 +40,9 @@ class Reward:
         self.task, self.device = task, device
 
     def setup(self, render_reference) -> None:
-        """`render_reference(camera, size, interval)` -> uint8 [N, H, W, 3] images of the reference
-        demo's states every `interval` steps, rendered in the simulator."""
+        """`render_reference(camera, size, interval, episode=None)` -> uint8 [N, H, W, 3] images of a
+        demo's states every `interval` steps, rendered in the simulator in that demo's own scene.
+        `episode=None` is the task's reference demo (the RL scene)."""
 
     def new_episode(self, start: int, from_demo: bool) -> Episode:
         """`start`: the reference-demo step the episode starts from; `from_demo`: a demo-state start

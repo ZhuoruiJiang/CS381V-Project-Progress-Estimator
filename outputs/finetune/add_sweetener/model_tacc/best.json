@@ -1,0 +1,14 @@
+{
+ "step": 3000,
+ "train_loss": 0.4153,
+ "acc_cross": 0.324,
+ "acc_anchor": 0.992,
+ "acc_alias": 0.746,
+ "acc_far": 0.977,
+ "acc_other": 0.914,
+ "acc_random": 0.965,
+ "val_loss": 0.4784,
+ "align_hit": 0.241,
+ "align_gate": 0.011,
+ "random_gate": 0.026
+}

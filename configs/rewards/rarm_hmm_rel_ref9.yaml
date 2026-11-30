@@ -1,0 +1,17 @@
+# rarm_hmm_rel.yaml (original comparator, relative-emission HMM) with the reference from another kitchen:
+# held-out test demo 9, rendered in its own kitchen; the RL scene and start states stay demo 17's.
+# Ablation of rarm_ft_hmm_rel_ref9 without comparator fine-tuning.
+type: rarm
+comparator: original
+matcher: hmm
+hmm:
+  emission: relative       # (g - max_k g) / tau
+  tau: 0.3
+  k: 3                     # forward moves 1..k per query clip, equally likely
+  p_stay_pos: 0.5
+  p_back: 0.01
+  back: 2
+  p_leave: 0.02
+  p_stay: 0.9
+  gate_slack: 0.5
+reference_episode: 9
