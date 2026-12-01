@@ -30,7 +30,8 @@ REWARDS = {  # name in the report, color (reference categorical palette; sparse 
     "rarm_ft_hmm_rel": ("extension", "#1baf7a", "D"),
 }
 HACK_THRESHOLD, BIN = 0.9, 100_000
-REFERENCE_STEPS = {"add_sweetener": 438}  # length of the reference demo; episodes log their start step in it
+# length of the reference demo (horizon / 2); episodes log their start step in it
+REFERENCE_STEPS = {"add_sweetener": 438, "place_ice_in_cup": 456, "add_ice_cubes": 536}
 
 
 def eval_curves(task_dir, reward):

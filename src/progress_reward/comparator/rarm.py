@@ -185,12 +185,34 @@ class RarmModel(nn.Module):
         return torch.cat(out)
 
     @torch.inference_mode()
-    def scores(self, query, references, chunk=64):
-        """query [320, D] vs references [M, 320, D] -> similarity g [M]."""
+    def scores(self, query, references, chunk=64, kv=None):
+        """query [320, D] vs references [M, 320, D] -> similarity g [M].
+
+        kv: `reference_kv(references)`, the reference side of the cross-attention computed once. Same
+        computation (fp32/TF32), without re-projecting the fixed references and the repeated query for
+        every call; equal to the uncached path up to float rounding (tests/test_comparator_cache.py)."""
+        if kv is None:
+            out = []
+            for i in range(0, len(references), chunk):
+                ref = references[i:i + chunk]
+                out.append(self.comparison_head(self.cross_attn(query[None].expand(len(ref), -1, -1), ref)))
+            return torch.cat(out)
+        ca, (k, v) = self.cross_attn, kv
+        q = ca.q_proj(query).view(1, -1, ca.heads, DIM // ca.heads).transpose(1, 2)
         out = []
-        for i in range(0, len(references), chunk):
-            ref = references[i:i + chunk]
-            out.append(self.comparison_head(self.cross_attn(query[None].expand(len(ref), -1, -1), ref)))
+        for i in range(0, len(k), chunk):
+            kk, vv = k[i:i + chunk], v[i:i + chunk]
+            n = len(kk)
+            o = F.scaled_dot_product_attention(q.expand(n, -1, -1, -1).contiguous(), kk, vv)
+            o = ca.out_proj(o.transpose(1, 2).reshape(n, -1, DIM))
+            out.append(self.comparison_head(ca.norm(ca.proj(o))))
         return torch.cat(out)
+
+    @torch.inference_mode()
+    def reference_kv(self, references):
+        """Keys and values of the fixed reference clips for `scores(..., kv=...)` (~2 MB per clip)."""
+        ca, n = self.cross_attn, len(references)
+        split = lambda t: t.view(n, -1, ca.heads, DIM // ca.heads).transpose(1, 2)
+        return split(ca.k_proj(references)), split(ca.v_proj(references))
 
 

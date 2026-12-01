@@ -1,0 +1,57 @@
+{
+  "task": "place_ice_in_cup",
+  "reward": "rarm",
+  "seed": 1,
+  "total_steps": 1000000,
+  "checkpoint_every": 100000,
+  "envs": 2,
+  "samplers": 2,
+  "drq": {
+    "replay_size": 750000,
+    "batch_size": 256,
+    "nstep": 3,
+    "discount": 0.99,
+    "seed_frames": 4000,
+    "update_every": 2
+  },
+  "task_spec": {
+    "name": "place_ice_in_cup",
+    "env_name": "PlaceIceInCup",
+    "dataset": {
+      "repo": "nvidia/PhysicalAI-Robotics-Manipulation-Kitchen-Demos",
+      "path": "pretrain/composite/PlaceIceInCup/20250801/lerobot",
+      "revision": "522e4ffa3bb9d9729f79b241c65fc9e589f2659c",
+      "local": "data/place_ice_in_cup/lerobot"
+    },
+    "reference_episode": 42,
+    "split": "place_ice_in_cup_split.json",
+    "horizon": 912,
+    "policy_cameras": [
+      "robot0_agentview_left",
+      "robot0_eye_in_hand"
+    ],
+    "policy_image_size": 84,
+    "frame_stack": 3,
+    "success_hold_steps": 2,
+    "budget": {
+      "total_steps": 1000000,
+      "checkpoint_every": 100000
+    },
+    "starts": {
+      "demo_prob": 0.95,
+      "start_ratio": 0.01,
+      "end_ratio": 0.95,
+      "init_noise_std": 0.0005,
+      "action_buffer_prob": 0.5,
+      "action_buffer_length": 70,
+      "action_buffer_noise": 0.01
+    },
+    "reward_terms": {
+      "success": 5.0,
+      "step_cost": 0.5
+    },
+    "evaluation": {
+      "trials": 30
+    }
+  }
+}

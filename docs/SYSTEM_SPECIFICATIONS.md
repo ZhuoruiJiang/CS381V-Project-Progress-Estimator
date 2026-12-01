@@ -10,7 +10,9 @@ short clip of the policy's video matches each clip of the reference demo, and a 
 scores into progress along the demo. Progress gains are the reward. The baseline is RARM
 (Yang et al., CoRL 2026) as released; the method fine-tunes its comparator with subtask-aligned pairs and
 tracks progress with an HMM whose emission is relative to the best reference clip. Everything runs on
-RoboCasa AddSweetener (`configs/tasks/add_sweetener.yaml`).
+RoboCasa AddSweetener (`configs/tasks/add_sweetener.yaml`); RL also runs on PlaceIceInCup and AddIceCubes
+(`configs/tasks/place_ice_in_cup.yaml`, `add_ice_cubes.yaml`; RARM-family rewards with the original comparator
+only, since fine-tuning data is AddSweetener-specific).
 
 ## Data (`progress_reward.data`)
 
@@ -51,6 +53,11 @@ RoboCasa AddSweetener (`configs/tasks/add_sweetener.yaml`).
   not race on git's index lock).
 - **Clips**: 5 images, one every 4 env steps, agentview-left. Reference clips at every image (stride 1);
   clip j has progress (j + 2) / images; m_j = max_k g(r_j, r_k) (self-match, RARM's gate scale).
+- **Scoring cache**: the online reward scores each query clip against every reference clip with
+  `scores(query, refs, kv=reference_kv(refs))`: the references' cross-attention keys/values are projected
+  once and the query projection is computed once per call, instead of per call and per reference. Same
+  fp32/TF32 operations; equal to the uncached path up to float rounding, with identical RARM-rule and HMM
+  decisions (`tests/test_comparator_cache.py`, GPU). About 14 % less scoring time on an A10.
 - **Fine-tuned heads** (`heads.py`): the temporal processor, cross-attention and head replaced by a
   heads file named in the reward config with its SHA-256; the backbone stays RARM's.
 
@@ -111,12 +118,16 @@ Progress starts at 0 (step-0 start) or (t + 1) / demo states (demo start t). Mat
   exploration std 1.0 → 0.1 over 500k, clip 0.3). 1M env steps, a checkpoint every 100k. Starts: 95%
   from a reference-demo state uniform in [1%, 95%) (skipping success states), 5% from step 0 + noise;
   half the episodes first replay the next 70 demo actions (+ N(0, 0.01)). Episodes end after 2
-  consecutive success steps or 876 steps. Replay: newest 750k transitions in memory-mapped files;
+  consecutive success steps or the task horizon (2 × the reference demo: 876 AddSweetener, 912
+  PlaceIceInCup, 1072 AddIceCubes). Replay: newest 750k transitions in memory-mapped files;
   NumPy-only sampler processes fill shared-memory batch slots. `--envs`, `--samplers`, `--replay-dir`
   change speed only. `--resume` continues from `resume.pt` and the replay counts saved with it.
 - **Evaluation** (`pr-eval-rl`, or `--eval-during-training`): 30 trials per checkpoint from demo step 0,
   trial k with noise seed k (the same starts for every reward, seed and checkpoint), deterministic
-  actions, success at any step within 876 steps.
+  actions, success at any step within the horizon. `pr-eval-rl --envs N` spreads the 30 trials over N
+  simulators (speed only). Run alongside training (on the saved checkpoints) instead of
+  `--eval-during-training`, training is not paused and in-progress episodes are not cut at checkpoints;
+  the evaluation itself is identical.
 - **Results**: `outputs/rl/<task>/<reward>/seed_<k>/` (config, logs, episodes, `eval/results.json`;
   checkpoints and `resume.pt` not in git). `pr-dashboard` writes `outputs/rl/dashboard/` (mean, 95%
   bootstrap interval and range over seeds). `pr-figures` writes `outputs/rl/<task>/figures/`: the
