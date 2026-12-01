@@ -50,7 +50,9 @@ or up to 3 runs on one 3-GPU node: `sbatch -J s1 scripts/setup/tacc/train_multi.
 `scripts/setup/tacc/smoke.slurm` checks a fresh install. If `$WORK` is near its quota, keep the project
 on `$SCRATCH` and `export TACC_TOOLS=$SCRATCH/tools HF_HOME=$SCRATCH/cache/huggingface` before setup and `sbatch`
 (`$SCRATCH` is purged after 10 days without access, so copy results off it). Rewards: `configs/rewards/` (`sparse`, `rarm`,
-`rarm_hmm`, `rarm_hmm_rel`, `rarm_ft`, `rarm_ft_hmm`, `rarm_ft_hmm_rel`). Which command produces which
+`rarm_hmm`, `rarm_hmm_rel`, `rarm_ft`, `rarm_ft_hmm`, `rarm_ft_hmm_rel`). Tasks: `configs/tasks/`
+(`add_sweetener`; `place_ice_in_cup` and `add_ice_cubes` for `rarm` / `rarm_hmm` RL, see
+[docs/NEW_TASKS.md](docs/NEW_TASKS.md), 中文 [docs/NEW_TASKS.zh.md](docs/NEW_TASKS.zh.md)). Which command produces which
 result: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md). Design details:
 [docs/SYSTEM_SPECIFICATIONS.md](docs/SYSTEM_SPECIFICATIONS.md).
 

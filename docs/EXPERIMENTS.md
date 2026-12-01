@@ -80,3 +80,28 @@ gap = lowest success − highest failure):
   artifact: rollouts starting mid-demo keep their start progress). The relative emission moves, but does
   not separate success from failure (median AUROC 0.50); with some references it stalls at ~0.25, with
   others failures also reach > 0.9. Cross-kitchen references for RL rollouts remain unsolved.
+
+## 4. RL, new tasks
+
+Tasks `place_ice_in_cup` (reference demo 42, horizon 912) and `add_ice_cubes` (reference demo 36, horizon
+1072): `configs/tasks/<task>.yaml`, splits in `configs/splits/`. The reference is the first demo at or above
+add_sweetener's reference length rank (~28th percentile) that passes `pr-check-task` (both passed first).
+
+```bash
+pr-download --task <task> && pr-check-task --task <task>
+pr-train-rl --task <task> --reward <rarm|rarm_hmm> --seed <k>       # k = 0, 1, 2; no --eval-during-training
+pr-eval-rl  --task <task> --reward <reward> --seed <k> [--envs N]  # alongside training, on saved checkpoints
+pr-figures  --task <task>
+```
+
+Run on 3× Lambda A100 with 4 runs per GPU under NVIDIA MPS (`nvidia-cuda-mps-control -d` before starting
+the runs; ~26 steps/s per run for PlaceIceInCup, ~22 for AddIceCubes). Step-0 success, mean over the
+800k–1M checkpoints (2026-11-30):
+
+| Task | `rarm` | `rarm_hmm` |
+|---|---|---|
+| PlaceIceInCup | 0.18 ± 0.18 | **0.79 ± 0.23** |
+| AddIceCubes | 0.01 ± 0.01 | **0.16 ± 0.15** |
+
+Per-seed results, hacking rates and provenance: [RESULTS.md](RESULTS.md#rl-results-new-tasks-placeiceincup-addicecubes-same-kitchen-reference);
+write-up in English and Chinese: [NEW_TASKS.md](NEW_TASKS.md), [NEW_TASKS.zh.md](NEW_TASKS.zh.md).

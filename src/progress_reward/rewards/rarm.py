@@ -81,6 +81,7 @@ class RarmReward(Reward):
             del tokens
             self.progress = np.array([(s + MID) / len(images) for s in starts], np.float32)
             best = [float(self.model.scores(self.embeddings[i], self.embeddings).max()) for i in range(len(starts))]
+            self.reference_kv = self.model.reference_kv(self.embeddings)  # fixed: project once, not per query
         self.self_best = np.asarray(best, np.float32)
         self.matcher = make_matcher(self.config, self.progress, self.self_best)
         self.n_states = len(Demo(self.task.data_dir, self.task.reference_episode).states)
@@ -103,7 +104,7 @@ class RarmReward(Reward):
                 ep.clip_rewards.append(0.0)
                 continue
             clip = self.model.temporal_processor(torch.stack(ep.window).float().reshape(1, -1, DIM))[0]
-            scores = self.model.scores(clip, self.embeddings).float().cpu().numpy()
+            scores = self.model.scores(clip, self.embeddings, kv=self.reference_kv).float().cpu().numpy()
             ep.state, j, matched = self.matcher.step(ep.state, scores)
             reward = 0.0
             if matched and self.progress[j] > ep.progress:
